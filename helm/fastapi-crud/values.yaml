@@ -1,0 +1,30 @@
+backend:
+  image:
+    repository: aniket036/fastapi-crud
+    tag: 38cb407d65dd31791addcb4cfa792bf9fe9197ef
+  replicas: 2
+  port: 8000
+
+postgres:
+  image: postgres:14-alpine
+  storage: 2Gi
+
+  db:
+    name: bookstore
+    user: devops
+    password: devops123
+
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  host: crud.local
+
+backendConfig:
+  DB_HOST: postgres
+  DB_PORT: "5432"
+
+
