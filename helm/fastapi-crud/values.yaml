@@ -1,7 +1,7 @@
 backend:
   image:
     repository: aniket036/fastapi-crud
-    tag: v2
+    tag: 38cb407d65dd31791addcb4cfa792bf9fe9197ef
   replicas: 2
   port: 8000
 
