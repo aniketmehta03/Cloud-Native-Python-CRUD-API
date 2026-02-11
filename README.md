@@ -1,275 +1,82 @@
-# 🚀 Production-Grade DevOps CRUD Application
-
-## 🎯 Problem Statement
-
-Design, build, containerize, deploy, automate, operate, and monitor a **production-grade CRUD web application** using modern DevOps practices.
-
-The system must be:
-
-- Fully containerized
-- Kubernetes deployed
-- Helm managed
-- CI/CD automated
-- GitOps controlled
-- Cloud provisioned using Terraform
-- Fully monitored using Prometheus, Grafana & Loki
-
----
-
-# 🧱 Application Requirements
-
-## 1️⃣ Application Layer
-
-Build a CRUD application:
-
-**Backend Options:**
-- Node.js / Python / Go
-
-**Frontend:**
-- Optional UI or API-only
-
-**Database:**
-- PostgreSQL (mandatory)
-
-**Features:**
-- Create records
-- Read records
-- Update records
-- Delete records
-- Persistent database storage
-
-**Expose:**
-- REST APIs
-
----
-
-# 🐳 Containerization Layer
-
-## 2️⃣ Docker
-
-Create a multi-stage Dockerfile for the backend.
-
-**Requirements:**
-
-- Use alpine base images
-- Include `.dockerignore`
-- Use environment variables for configuration
-- Run container with non-root user
-
-**Validation:**
-
-- Small image size
-- Multi-stage build
-- Secure container runtime
-
----
-
-# 🧩 Local Orchestration
-
-## 3️⃣ Docker Compose
-
-Create `docker-compose.yaml` with:
-
-**Services:**
-- backend
-- postgres
-
-**Must Include:**
-
-- volumes
-- networks
-- environment variables
-- depends_on
-
-**Support:**
-
-- Hot reload development mode
-
----
-
-# 🖥️ Bare Metal Validation
-
-## 4️⃣ VM Deployment
-
-Deploy backend manually on:
-
-- EC2 / VM / Ubuntu
-
-**Process:**
-
-- Install runtime dependencies
-- Run app using:
-  - PM2 **or**
-  - systemd
-
-**Expose service using:**
-
-- ngrok
-
----
-
-# ☸️ Kubernetes Layer
-
-## 5️⃣ Kubernetes
-
-Write Kubernetes manifests for:
-
-- Backend Deployment
-- PostgreSQL StatefulSet + PVC
-- Services
-- Ingress
-
-**Use:**
-
-- Secrets
-- ConfigMaps
-
-**Prove:**
-
-- Horizontal scaling
-- Rollbacks
-- Zero-downtime rollout
-
----
-
-# 📦 Helm Layer
-
-## 6️⃣ Helm
-
-Create a reusable Helm chart.
-
-**Requirements:**
-
-- Capable of deploying ANY backend app
-- Convert all Kubernetes YAML → Helm templates
-
-**Use:**
-
-- `values.yaml`
-- Environment-specific values files
-
----
-
-# 🔁 CI/CD Automation
-
-## 7️⃣ GitHub Actions
-
-Create CI/CD pipelines.
-
-### ✅ Pipeline A — main branch
-
-- Build Docker image
-- Tag image
-- Push to DockerHub or ECR
-
-### ✅ Pipeline B — feature branches / Dockerfile change
-
-- Build new image
-- Push image
-- Auto-update:
-
+# Production-Grade DevOps CRUD Application
+
+A concise, production-minded reference for building, testing, and deploying the CRUD backend used across local, containerized, and Kubernetes environments. This repository contains the application code, Docker assets, a Helm chart, GitHub Actions workflows, and Terraform modules for cloud infrastructure.
+
+Contents
+- `Dockerfile`, `.dockerignore` — production-ready image build
+- `docker-compose.yaml` — local multi-service orchestraton (backend + Postgres)
+- `helm/fastapi-crud/` — Helm chart for Kubernetes deployments
+- `.github/workflows/` — CI/CD pipelines (main & feature)
+- `terraform/` — IaC modules and top-level configs
+- `k8s/` — Kubernetes manifests (reference)
+
+Quick start — Local (Docker)
+1. Build image:
+```bash
+docker build -t aniket036/fastapi-crud:local .
 ```
-helm/values.yaml → image.tag
+2. Run with Docker Compose:
+```bash
+docker compose up -d
+docker compose logs -f
 ```
 
-- Commit updated values file back to repo
-
----
-
-# ☁️ Infrastructure as Code
-
-## 9️⃣ Terraform
-
-Provision cloud infrastructure:
-
-- VPC
-- Subnets
-- Internet Gateway + NAT
-- EC2
-- S3
-- IAM roles
-- ECR
-- EKS or ECS
-
-**Must Use:**
-
-- Terraform modules
-- Remote state backend
-- Variables
-
----
-
-# 📊 Observability Stack
-
-## 🔟 Monitoring
-
-Install using Helm:
-
-- Prometheus
-- Grafana
-- Loki
-
-**Dashboards Must Show:**
-
-- CPU usage
-- Memory usage
-- Pod count
-- Application logs
-
-**Alerts:**
-
-- High CPU usage
-- Pod crash / restart loop
-
----
-
-# 📐 Architecture & Documentation
-
-## 1️⃣1️⃣ Required Deliverables
-
-You must submit:
-
-- Architecture diagram
-- CI/CD flow diagram
-- Incident response documentation
-
----
-
-# 🏁 Final Output Expectations
-
-Your system should support the full DevOps flow:
-
+Kubernetes & Helm (quick)
+- Lint the chart:
+```bash
+helm lint helm/fastapi-crud
 ```
-Git Push
-   ↓
-CI Pipeline
-   ↓
-Docker Image Build
-   ↓
-Helm Values Update
-   ↓
-Kubernetes Deployment
-   ↓
-Metrics & Logs Visible
+- Render templates locally:
+```bash
+helm template fastapi-crud helm/fastapi-crud -f helm/fastapi-crud/values.yaml
+```
+- Install / upgrade:
+```bash
+helm upgrade --install crud helm/fastapi-crud -f helm/fastapi-crud/values-prod.yaml
 ```
 
+CI/CD (GitHub Actions)
+- Workflows:
+  - `build-main.yml` — triggers on `push` to `main`, builds and pushes production images.
+  - `dynamic.yml` — triggers on feature branches (e.g. `feat/*`, `feature/*`) and relevant path changes; builds images, pushes, and optionally auto-updates `helm/fastapi-crud/values.yaml` with the new image tag.
+- Required repository secrets:
+  - `DOCKER_USERNAME` — Docker registry username
+  - `DOCKER_PASSWORD` — Docker registry password or token
+
+Notes on tagging and GitOps
+- Workflows use `github.sha` as the image tag to keep images traceable to commits.
+- The feature workflow can `sed`-update the Helm `values.yaml` `backend.image.tag` and commit back (requires `permissions: contents: write`). This enables a GitOps flow where the Helm values in the repo represent the desired cluster state.
+
+Infrastructure (Terraform)
+- Location: `terraform/` with modular layout under `terraform/modules/` (network, ec2, eks, iam, s3, ecr).
+- IMPORTANT: If a module variable has no default, create a `terraform.tfvars` in the `terraform/` root or pass `-var-file` at apply time.
+
+Example `terraform.tfvars` snippet (fill before `terraform apply`):
+```hcl
+region = "ap-south-1"
+bucket_name = "my-crud-app-bucket-unique"
+repository_name = "crud-api"
+eks_cluster_name = "crud-eks-cluster"
+```
+
+Monitoring & Observability
+- Recommended stack (Helm): `kube-prometheus-stack` (Prometheus + Alertmanager + Grafana) and `loki-stack` (Loki + Promtail).
+- Example PrometheusRule alerts include high CPU and Pod crash-loop detection. Install these into a `monitoring` namespace.
+
+Diagrams & Documentation
+- Architecture diagram: `docs/architecture.png` (rendered architecture overview)
+- CI/CD flow diagram: `docs/cicd-flow.png`
+
+If you need editable sources, I can export the Excalidraw JSON into `diagrams/` and produce PNG/SVG exports.
+
+Contributing
+- Open a PR for changes. For CI/CD and infra changes, include validation steps (Helm lint, Terraform plan).
+
+What I can do next
+- Export the architecture and CI/CD diagrams as PNG/SVG and add them to `docs/` for immediate viewing.
+- Run quick validation steps (helm lint, terraform fmt) locally and report output.
+
 ---
 
-# ✅ Tech Stack Summary
-
-- Backend: Node.js / Python / Go
-- Database: PostgreSQL
-- Container: Docker
-- Orchestration: Kubernetes
-- Packaging: Helm
-- CI/CD: GitHub Actions
-- IaC: Terraform
-- Monitoring: Prometheus + Grafana + Loki
-
----
-
-# 📌 Goal
-
-Deliver a fully automated, production-ready DevOps deployment pipeline with monitoring, scalability, and GitOps practices.
 
 
